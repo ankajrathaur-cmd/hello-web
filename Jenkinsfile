@@ -32,14 +32,22 @@ pipeline {
                 bat 'docker push ankaj2425/hello-web:%BUILD_NUMBER%'
             }
         }
+
+        stage('Deploy Container') {
+            steps {
+                bat 'docker pull ankaj2425/hello-web:%BUILD_NUMBER%'
+                bat 'docker rm -f hello-web-deploy || ver > nul'
+                bat 'docker run -d --name hello-web-deploy -p 8082:80 ankaj2425/hello-web:%BUILD_NUMBER%'
+            }
+        }
     }
 
     post {
         success {
-            echo 'Image successfully pushed to Docker Hub!'
+            echo 'Application deployed successfully!'
         }
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'Deployment failed. Check Console Output.'
         }
     }
 }
