@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -8,31 +9,37 @@ pipeline {
             }
         }
 
-        stage('Check Docker') {
+        stage('Build Docker Image') {
             steps {
-                bat 'docker --version'
+                bat 'docker build -t ankaj2425/hello-web:%BUILD_NUMBER% .'
             }
         }
 
-        stage('Build Image') {
+        stage('Docker Hub Login') {
             steps {
-                bat 'docker build -t hello-web:%BUILD_NUMBER% .'
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    bat 'echo %DOCKERHUB_TOKEN%| docker login -u %DOCKERHUB_USER% --password-stdin'
+                }
             }
         }
 
-        stage('List Image') {
+        stage('Push to Docker Hub') {
             steps {
-                bat 'docker images hello-web'
+                bat 'docker push ankaj2425/hello-web:%BUILD_NUMBER%'
             }
         }
     }
 
     post {
         success {
-            echo 'Docker image built successfully!'
+            echo 'Image successfully pushed to Docker Hub!'
         }
         failure {
-            echo 'Pipeline failed. Check the stage logs.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
